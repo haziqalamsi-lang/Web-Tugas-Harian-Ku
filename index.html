@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light" data-font="sans">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tugas Harianku</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- MODAL BUAT PIN SAAT PERTAMA KALI DIBUKA -->
+  <div id="setup-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="modal-card">
+      <div class="modal-icon-box">
+        <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <h2 id="setup-title">Buat PIN Orang Tua</h2>
+      <p class="modal-desc">Kunci menu orang tua dengan 6 angka agar persetujuan tugas, analisis, dan pengaturan tetap aman.</p>
+      <form id="form-first-setup" class="stack-form">
+        <div class="form-group">
+          <label for="setup-child-name">Nama anak</label>
+          <input type="text" id="setup-child-name" placeholder="Bintang" maxlength="24" value="Bintang" required />
+        </div>
+        <div class="form-group">
+          <label for="setup-pin">PIN orang tua (6 angka)</label>
+          <input type="password" id="setup-pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" title="Masukkan 6 angka (0-9)" placeholder="123456" required />
+        </div>
+        <div class="form-group">
+          <label for="setup-pin-confirm">Ulangi PIN (6 angka)</label>
+          <input type="password" id="setup-pin-confirm" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" title="Masukkan 6 angka (0-9)" placeholder="123456" required />
+        </div>
+        <p id="setup-error" class="error-text hidden">PIN harus terdiri dari 6 angka dan cocok</p>
+        <button type="submit" class="btn btn-primary btn-full">Mulai menggunakan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL PERAYAAN NAIK LEVEL -->
+  <div id="levelup-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="levelup-title">
+    <div class="modal-card modal-center">
+      <div id="levelup-character" class="levelup-char-box"></div>
+      <span class="meta-label">Naik level</span>
+      <h2 id="levelup-title">Level <span id="levelup-num">2</span> tercapai</h2>
+      <p id="levelup-message" class="modal-desc">Kebiasaan baik yang dijaga setiap hari membawa perkembangan baru.</p>
+      <button type="button" id="btn-close-levelup" class="btn btn-primary btn-full">Lanjutkan</button>
+    </div>
+  </div>
+
+  <!-- MODAL DETAIL TUGAS HARIAN (DARI TABEL & TITIK GRAFIK GARIS) -->
+  <div id="day-detail-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="day-detail-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <div>
+          <span class="meta-label">Rincian tugas harian</span>
+          <h2 id="day-detail-title">Detail tanggal</h2>
+          <p id="day-detail-summary" class="muted-text mono-num">-</p>
+        </div>
+        <button type="button" id="btn-close-day-detail" class="btn-icon-only" aria-label="Tutup detail hari">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="detail-columns">
+        <div class="detail-col">
+          <div class="detail-col-head">
+            <h4>Sudah dikerjakan</h4>
+            <span id="day-detail-done-count" class="count-meta mono-num">0</span>
+          </div>
+          <ul id="day-detail-done-list" class="detail-list"></ul>
+        </div>
+
+        <div class="detail-col">
+          <div class="detail-col-head">
+            <h4>Belum dikerjakan</h4>
+            <span id="day-detail-todo-count" class="count-meta mono-num">0</span>
+          </div>
+          <ul id="day-detail-todo-list" class="detail-list"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BACKDROP SIDEBAR MOBILE -->
+  <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div id="app-shell" class="app-shell">
+    <!-- SIDEBAR NAVIGASI -->
+    <aside id="sidebar" class="sidebar" aria-label="Navigasi utama">
+      <div class="sidebar-head">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l2.4 5.2 5.6.8-4 4 .9 5.6-4.9-2.6-4.9 2.6.9-5.6-4-4 5.6-.8L12 3z"></path>
+            </svg>
+          </div>
+          <div>
+            <span class="brand-name">Tugas Harianku</span>
+            <span class="brand-sub">Catatan harian</span>
+          </div>
+        </div>
+        <button type="button" id="btn-close-sidebar" class="btn-icon-only" aria-label="Tutup menu sidebar">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <div class="nav-group">
+          <div class="nav-group-label">Anak</div>
+          <button type="button" class="nav-item active" data-page="tugas">
+            <span class="nav-icon-slot" aria-hidden="true">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                <polyline points="9 22 9 12 15 12 15 22"></polyline>
+              </svg>
+            </span>
+            <span class="nav-text">Tugas harian</span>
+          </button>
+
+          <button type="button" class="nav-item" data-page="toko">
+            <span class="nav-icon-slot" aria-hidden="true">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 12 20 22 4 22 4 12"></polyline>
+                <rect x="2" y="7" width="20" height="5"></rect>
+                <line x1="12" y1="22" x2="12" y2="7"></line>
+                <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
+                <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
+              </svg>
+            </span>
+            <span class="nav-text">Toko hadiah</span>
+          </button>
+
+          <button type="button" class="nav-item" data-page="bagikan">
+            <span class="nav-icon-slot" aria-hidden="true">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="18" cy="5" r="3"></circle>
+                <circle cx="6" cy="12" r="3"></circle>
+                <circle cx="18" cy="19" r="3"></circle>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+              </svg>
+            </span>
+            <span class="nav-text">Bagikan kartu</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">Orang tua</div>
+          <button type="button" class="nav-item" data-page="persetujuan">
+            <span class="nav-icon-slot" aria-hidden="true">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 11 12 14 22 4"></polyline>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+              </svg>
+            </span>
+            <span class="nav-text">Persetujuan</span>
+            <span id="badge-waiting-count" class="nav-count hidden">0</span>
+          </button>
+
+          <button type="button" class="nav-item" data-page="analisis">
+            <span class="nav-icon-slot" aria-hidden="true">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+              </svg>
+            </span>
+            <span class="nav-text">Analisis perkembangan</span>
+          </button>
+
+          <button type="button" class="nav-item" data-page="kelola">
+            <span class="nav-icon-slot" aria-hidden="true">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+              </svg>
+            </span>
+            <span class="nav-text">Kelola tugas &amp; hadiah</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">Preferensi</div>
+          <button type="button" class="nav-item" data-page="pengaturan">
+            <span class="nav-icon-slot" aria-hidden="true">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </span>
+            <span class="nav-text">Pengaturan</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div id="sidebar-avatar" class="sidebar-avatar" aria-hidden="true"></div>
+        <div class="sidebar-user-info">
+          <span id="sidebar-child-name" class="sidebar-name">Bintang</span>
+          <span id="sidebar-child-level" class="sidebar-level">Level 1</span>
+        </div>
+        <span id="sidebar-lock-indicator" class="status-dot" title="Status menu orang tua"></span>
+      </div>
+    </aside>
+
+    <!-- AREA KONTEN UTAMA -->
+    <div class="main-area">
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="btn-open-sidebar" class="btn-icon-only" aria-label="Buka atau tutup menu sidebar" aria-expanded="true">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div id="topbar-breadcrumb" class="breadcrumb">Anak / Tugas harian</div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="clock-bar" aria-live="polite">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span id="wib-clock" class="mono-num">--:--:-- WIB</span>
+            <span class="clock-sep">/</span>
+            <span id="wib-date">Memuat</span>
+            <span class="clock-sep">/</span>
+            <span>Reset <span id="reset-countdown" class="mono-num">--:--:--</span></span>
+          </div>
+
+          <button type="button" id="btn-theme-toggle" class="btn btn-neutral btn-sm" aria-pressed="false" title="Ubah mode gelap atau terang">
+            <span id="theme-icon-slot" aria-hidden="true"></span>
+            <span id="theme-label">Gelap</span>
+          </button>
+
+          <button type="button" id="btn-sound-toggle" class="btn btn-neutral btn-sm" aria-pressed="true" title="Matikan atau nyalakan suara">
+            <span id="sound-icon-slot" aria-hidden="true"></span>
+            <span id="sound-label">Suara</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <!-- PERINGATAN JAM MUNDUR -->
+        <div id="clock-warning" class="alert-banner hidden" role="alert">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <div>
+            <span class="alert-title">Tanggal perangkat terdeteksi mundur</span>
+            <p>Hadiah XP, koin, dan streak dikunci sementara hingga tanggal perangkat sesuai dengan <span id="max-date-info" class="mono-num">-</span>.</p>
+          </div>
+        </div>
+
+        <!-- HALAMAN 1: TUGAS HARIAN (ANAK) -->
+        <section id="page-tugas" class="page-view">
+          <section class="hero-card" aria-label="Ringkasan profil anak">
+            <div class="hero-identity">
+              <div id="character-stage" class="character-stage" aria-label="Karakter perkembangan level"></div>
+              <div class="hero-meta">
+                <div class="hero-name-row">
+                  <h2 id="child-name">Bintang</h2>
+                  <span id="child-level-badge" class="level-tag mono-num">Level 1</span>
+                </div>
+                <p id="child-rank-title" class="rank-text">Tunas rajin</p>
+
+                <div class="xp-block">
+                  <div class="xp-row">
+                    <span>Progres level</span>
+                    <span id="xp-text" class="mono-num">0 / 100 XP</span>
+                  </div>
+                  <div id="xp-track" class="xp-track" role="progressbar" aria-label="Progres XP Level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div id="xp-bar-fill" class="xp-fill" style="width: 0%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-stats">
+              <div class="stat-tile">
+                <span class="stat-label">Koin tersedia</span>
+                <span id="child-coins" class="stat-num mono-num">0</span>
+                <span class="stat-sub">Ditukar di toko hadiah</span>
+              </div>
+
+              <div id="streak-tile" class="stat-tile streak-tile streak-inactive">
+                <div class="streak-top-row">
+                  <span class="stat-label">Streak harian</span>
+                  <span id="streak-icon-wrap" class="streak-icon-wrap" aria-hidden="true">
+                    <svg class="icon-sm streak-flame-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
+                    </svg>
+                  </span>
+                </div>
+                <span id="child-streak" class="stat-num mono-num">0 hari</span>
+                <span id="streak-status-text" class="stat-sub">Selesaikan minimal 1 tugas hari ini</span>
+              </div>
+
+              <div class="stat-tile">
+                <span class="stat-label">Selesai hari ini</span>
+                <span id="today-progress-text" class="stat-num mono-num">0 / 0</span>
+                <span class="stat-sub">Disetujui orang tua</span>
+              </div>
+            </div>
+
+            <div class="badges-strip" aria-label="Lencana streak">
+              <span class="badges-title">Lencana streak</span>
+              <div id="streak-badges" class="badges-list"></div>
+            </div>
+          </section>
+
+          <div id="child-carryover-note" class="info-note hidden"></div>
+
+          <div class="section-head">
+            <h3>Daftar tugas hari ini</h3>
+            <p id="encouragement-banner" class="muted-text">Langkah kecil setiap hari menjaga kebiasaan tetap hidup</p>
+          </div>
+
+          <div class="period-grid">
+            <section class="card period-card">
+              <div class="period-head">
+                <h4>Pagi</h4>
+                <span id="count-pagi" class="count-meta mono-num">0/0</span>
+              </div>
+              <div id="tasks-pagi" class="task-list"></div>
+            </section>
+
+            <section class="card period-card">
+              <div class="period-head">
+                <h4>Siang</h4>
+                <span id="count-siang" class="count-meta mono-num">0/0</span>
+              </div>
+              <div id="tasks-siang" class="task-list"></div>
+            </section>
+
+            <section class="card period-card">
+              <div class="period-head">
+                <h4>Malam</h4>
+                <span id="count-malam" class="count-meta mono-num">0/0</span>
+              </div>
+              <div id="tasks-malam" class="task-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- HALAMAN 2: TOKO HADIAH (ANAK) -->
+        <section id="page-toko" class="page-view hidden">
+          <div class="page-head-row">
+            <div>
+              <h2>Toko hadiah</h2>
+              <p class="muted-text">Tukar koin yang terkumpul dengan hadiah pilihan orang tua</p>
+            </div>
+            <div class="coin-summary-pill">
+              <span>Koin tersedia</span>
+              <span id="shop-available-coins" class="mono-num">0</span>
+            </div>
+          </div>
+
+          <div id="child-reward-shop" class="reward-grid"></div>
+
+          <section class="card block-gap">
+            <div class="card-head">
+              <h4>Riwayat penukaran</h4>
+            </div>
+            <div id="child-redemption-history" class="item-stack"></div>
+          </section>
+        </section>
+
+        <!-- HALAMAN 3: BAGIKAN KARTU PENCAPAIAN (ANAK) -->
+        <section id="page-bagikan" class="page-view hidden">
+          <div class="page-head-row">
+            <div>
+              <h2>Bagikan kartu pencapaian</h2>
+              <p class="muted-text">Tampilkan avatar, jumlah streak, dan kalimat semangatmu untuk dibagikan kepada keluarga</p>
+            </div>
+          </div>
+
+          <div class="share-layout">
+            <!-- PRATINJAU KARTU BAGIKAN -->
+            <div class="share-preview-wrap">
+              <article id="share-card-preview" class="share-card" aria-label="Kartu pencapaian anak">
+                <div class="share-card-top">
+                  <span class="share-brand-label">Tugas Harianku</span>
+                  <span id="share-card-date" class="share-date mono-num">-</span>
+                </div>
+
+                <div class="share-card-main">
+                  <div id="share-card-avatar" class="share-avatar-box" aria-hidden="true"></div>
+                  <div class="share-identity">
+                    <h3 id="share-card-name">Bintang</h3>
+                    <p id="share-card-level" class="share-rank">Level 1 • Tunas rajin</p>
+
+                    <div id="share-streak-pill" class="share-streak-pill">
+                      <svg class="icon-sm share-flame-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
+                      </svg>
+                      <span id="share-card-streak" class="mono-num">0 hari streak</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="share-quote-box">
+                  <p id="share-card-quote">Satu kebiasaan kecil setiap hari membawa perubahan besar.</p>
+                </div>
+
+                <div class="share-stats-row">
+                  <div class="share-mini-stat">
+                    <span>Total XP</span>
+                    <strong id="share-card-xp" class="mono-num">0 XP</strong>
+                  </div>
+                  <div class="share-mini-stat">
+                    <span>Koin</span>
+                    <strong id="share-card-coins" class="mono-num">0</strong>
+                  </div>
+                  <div class="share-mini-stat">
+                    <span>Hari ini</span>
+                    <strong id="share-card-today" class="mono-num">0 / 0</strong>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <!-- PENGATURAN KARTU & TOMBOL BAGIKAN -->
+            <section class="card">
+              <div class="card-head">
+                <h4>Atur kartu &amp; bagikan</h4>
+              </div>
+
+              <div class="stack-form">
+                <div class="form-group">
+                  <label for="share-quote-select">Pilih kata-kata semangat</label>
+                  <select id="share-quote-select">
+                    <option value="Satu kebiasaan kecil setiap hari membawa perubahan besar.">Satu kebiasaan kecil setiap hari membawa perubahan besar.</option>
+                    <option value="Pelan-pelan tapi pasti, aku terus bertumbuh setiap hari.">Pelan-pelan tapi pasti, aku terus bertumbuh setiap hari.</option>
+                    <option value="Merapikan, belajar, dan membantu orang tua adalah kebiasaanku.">Merapikan, belajar, dan membantu orang tua adalah kebiasaanku.</option>
+                    <option value="Konsisten setiap hari membuat langkah kecil jadi pencapaian nyata.">Konsisten setiap hari membuat langkah kecil jadi pencapaian nyata.</option>
+                    <option value="custom">Tulis kata-kata sendiri...</option>
+                  </select>
+                </div>
+
+                <div id="share-custom-quote-group" class="form-group hidden">
+                  <label for="share-quote-input">Kata-kata sendiri</label>
+                  <input type="text" id="share-quote-input" maxlength="100" placeholder="Tulis pesan semangat singkat" />
+                </div>
+
+                <div class="pref-row">
+                  <div>
+                    <span class="pref-title">Warna kartu gelap</span>
+                    <p class="muted-text">Tampilan kartu bernuansa gelap</p>
+                  </div>
+                  <button type="button" id="share-card-theme-toggle" class="switch-btn" aria-label="Ubah warna kartu gelap" aria-pressed="false">
+                    <span class="switch-knob"></span>
+                  </button>
+                </div>
+
+                <hr class="divider" />
+
+                <button type="button" id="btn-download-share-card" class="btn btn-primary btn-full">Unduh kartu gambar (PNG)</button>
+                <button type="button" id="btn-copy-share-text" class="btn btn-neutral btn-full">Salin teks pencapaian</button>
+                <button type="button" id="btn-native-share" class="btn btn-neutral btn-full">Bagikan ke aplikasi lain</button>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- GERBANG PIN MENU ORANG TUA -->
+        <section id="page-pin-gate" class="page-view hidden">
+          <div class="card lock-card">
+            <div class="modal-icon-box">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </div>
+            <h3>Menu orang tua terkunci</h3>
+            <p class="muted-text">Masukkan PIN 6 angka untuk mengakses persetujuan, analisis perkembangan, dan pengelolaan tugas.</p>
+            <form id="form-unlock-parent" class="pin-form">
+              <input type="password" id="pin-input" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" title="Masukkan PIN 6 angka" placeholder="PIN 6 angka" required />
+              <button type="submit" class="btn btn-primary">Masuk</button>
+            </form>
+            <p id="pin-error" class="error-text hidden">PIN tidak sesuai</p>
+          </div>
+        </section>
+
+        <!-- HALAMAN 4: PERSETUJUAN (ORANG TUA) -->
+        <section id="page-persetujuan" class="page-view hidden">
+          <div class="page-head-row">
+            <div>
+              <h2>Persetujuan tugas &amp; hadiah</h2>
+              <p class="muted-text">Tugas hari ini maupun hari sebelumnya yang belum diperiksa tetap dapat disetujui</p>
+            </div>
+            <button type="button" id="btn-approve-all" class="btn btn-primary hidden">Setujui semua</button>
+          </div>
+
+          <div class="two-col-grid">
+            <section class="card">
+              <div class="card-head">
+                <h4>Tugas menunggu persetujuan</h4>
+              </div>
+              <div id="approval-list" class="item-stack"></div>
+              <p id="approval-empty" class="empty-box">Belum ada tugas menunggu persetujuan</p>
+            </section>
+
+            <section class="card">
+              <div class="card-head">
+                <h4>Permintaan tukar hadiah</h4>
+              </div>
+              <div id="redemption-approval-list" class="item-stack"></div>
+              <p id="redemption-approval-empty" class="empty-box">Belum ada permintaan tukar hadiah</p>
+            </section>
+          </div>
+        </section>
+
+        <!-- HALAMAN 5: ANALISIS PERKEMBANGAN ANAK (ORANG TUA) -->
+        <section id="page-analisis" class="page-view hidden">
+          <div class="page-head-row">
+            <div>
+              <h2>Analisis perkembangan anak</h2>
+              <p class="muted-text">Tren konsistensi harian, grafik garis 2 versi, dan riwayat tugas</p>
+            </div>
+            <div class="toolbar-actions">
+              <div class="segmented-control" role="group" aria-label="Rentang waktu">
+                <button type="button" class="seg-btn active" data-range="7">7 hari</button>
+                <button type="button" class="seg-btn" data-range="14">14 hari</button>
+                <button type="button" class="seg-btn" data-range="30">30 hari</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="card kpi-card">
+              <span class="kpi-label">Total XP</span>
+              <span id="kpi-total-xp" class="kpi-value mono-num">0 XP</span>
+              <span id="kpi-level-sub" class="kpi-sub">Level 1</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Tugas disetujui</span>
+              <span id="kpi-approved-tasks" class="kpi-value mono-num">0</span>
+              <span id="kpi-period-sub" class="kpi-sub">Dalam 7 hari</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Tingkat konsistensi</span>
+              <span id="kpi-consistency" class="kpi-value mono-num">0%</span>
+              <span id="kpi-complete-days" class="kpi-sub">0 hari aktif</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Streak terbaik</span>
+              <span id="kpi-best-streak" class="kpi-value mono-num">0 hari</span>
+              <span id="kpi-current-streak" class="kpi-sub">Saat ini: 0 hari</span>
+            </div>
+          </div>
+
+          <div class="analytics-main-grid block-gap">
+            <section class="card chart-card">
+              <div class="card-head">
+                <div>
+                  <h4>Grafik garis perkembangan</h4>
+                  <p class="card-desc-inline">Pilih versi persentase (%) atau jumlah tugas selesai; tekan titik untuk rincian</p>
+                </div>
+                <div class="segmented-control" role="group" aria-label="Versi grafik garis">
+                  <button type="button" class="metric-btn active" data-metric="percent">Persentase (%)</button>
+                  <button type="button" class="metric-btn" data-metric="count">Jumlah tugas</button>
+                </div>
+              </div>
+
+              <div id="chart-tooltip-bar" class="chart-tooltip-bar mono-num">
+                Pilih titik grafik untuk melihat data harian
+              </div>
+
+              <div id="line-chart-container" class="line-chart-container"></div>
+
+              <div id="chart-day-detail" class="chart-day-detail"></div>
+
+              <div class="reading-box">
+                <span class="reading-title">Ringkasan perkembangan</span>
+                <p id="progress-reading-text">Belum ada data cukup untuk membaca tren.</p>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head">
+                <h4>Kebiasaan paling konsisten</h4>
+              </div>
+              <p class="card-desc">Persentase keberhasilan tiap tugas pada rentang terpilih</p>
+              <div id="top-habits-list" class="habits-list"></div>
+            </section>
+          </div>
+
+          <section class="card block-gap">
+            <div class="card-head">
+              <div>
+                <h4>Tabel perkembangan harian</h4>
+                <p class="card-desc-inline">Tekan baris hari untuk melihat tugas yang sudah dan belum dikerjakan</p>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th class="num-col">Tugas selesai</th>
+                    <th class="num-col">Persentase</th>
+                    <th class="num-col">XP masuk</th>
+                    <th class="num-col">Koin masuk</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="analytics-table-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- HALAMAN 6: KELOLA TUGAS & HADIAH (ORANG TUA) -->
+        <section id="page-kelola" class="page-view hidden">
+          <div class="page-head-row">
+            <div>
+              <h2>Kelola tugas &amp; hadiah</h2>
+              <p class="muted-text">Atur jadwal waktu, hari berlaku, nilai XP/koin, serta daftar hadiah</p>
+            </div>
+          </div>
+
+          <div class="two-col-grid">
+            <section class="card">
+              <div class="card-head">
+                <h4 id="task-form-title">Tambah tugas</h4>
+                <button type="button" id="btn-cancel-edit-task" class="btn btn-neutral btn-sm hidden">Batal ubah</button>
+              </div>
+              <form id="form-task" class="stack-form">
+                <input type="hidden" id="edit-task-id" />
+                <div class="form-group">
+                  <label for="task-title-input">Nama tugas</label>
+                  <input type="text" id="task-title-input" maxlength="50" placeholder="Merapikan tempat tidur" required />
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="task-period-input">Kelompok waktu</label>
+                    <select id="task-period-input">
+                      <option value="pagi">Pagi</option>
+                      <option value="siang">Siang</option>
+                      <option value="malam">Malam</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="task-xp-input">XP (10-20)</label>
+                    <input type="number" id="task-xp-input" min="10" max="20" value="15" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="task-coins-input">Koin (5-10)</label>
+                    <input type="number" id="task-coins-input" min="5" max="10" value="5" required />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label>Hari berlaku</label>
+                  <div id="task-days-picker" class="days-picker"></div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Simpan tugas</button>
+              </form>
+            </section>
+
+            <section class="card">
+              <div class="card-head">
+                <h4 id="reward-form-title">Atur daftar hadiah</h4>
+                <button type="button" id="btn-cancel-edit-reward" class="btn btn-neutral btn-sm hidden">Batal ubah</button>
+              </div>
+              <form id="form-reward" class="stack-form">
+                <input type="hidden" id="edit-reward-id" />
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="reward-name-input">Nama hadiah</label>
+                    <input type="text" id="reward-name-input" maxlength="40" placeholder="Baca komik 30 menit" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="reward-cost-input">Harga koin</label>
+                    <input type="number" id="reward-cost-input" min="1" max="500" value="15" required />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Simpan hadiah</button>
+              </form>
+              <hr class="divider" />
+              <div id="manage-reward-list" class="item-stack"></div>
+            </section>
+          </div>
+
+          <section class="card block-gap">
+            <div class="card-head">
+              <h4>Daftar tugas aktif</h4>
+            </div>
+            <div id="manage-task-list" class="item-stack"></div>
+          </section>
+        </section>
+
+        <!-- HALAMAN 7: PENGATURAN & PREFERENSI -->
+        <section id="page-pengaturan" class="page-view hidden">
+          <div class="page-head-row">
+            <div>
+              <h2>Pengaturan &amp; preferensi</h2>
+              <p class="muted-text">Sesuaikan tampilan, jenis huruf, suara, profil anak, dan cadangan data</p>
+            </div>
+          </div>
+
+          <div class="two-col-grid">
+            <section class="card">
+              <div class="card-head">
+                <h4>Preferensi tampilan</h4>
+              </div>
+              <div class="pref-list">
+                <div class="pref-row">
+                  <div>
+                    <span class="pref-title">Mode gelap</span>
+                    <p class="muted-text">Mengurangi silau saat digunakan malam hari</p>
+                  </div>
+                  <button type="button" id="pref-darkmode-toggle" class="switch-btn" aria-label="Aktifkan mode gelap" aria-pressed="false">
+                    <span class="switch-knob"></span>
+                  </button>
+                </div>
+
+                <div class="pref-row">
+                  <div>
+                    <span class="pref-title">Suara naik level</span>
+                    <p class="muted-text">Nada singkat saat anak mencapai level baru</p>
+                  </div>
+                  <button type="button" id="pref-sound-toggle" class="switch-btn active" aria-label="Aktifkan suara naik level" aria-pressed="true">
+                    <span class="switch-knob"></span>
+                  </button>
+                </div>
+
+                <div class="form-group">
+                  <label for="pref-font-select">Gaya huruf (3 tipe font)</label>
+                  <select id="pref-font-select">
+                    <option value="sans">Sans bersih (Modern UI)</option>
+                    <option value="humanist">Humanist hangat (Ramah anak)</option>
+                    <option value="editorial">Editorial klasik (Judul serif + angka mono)</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head">
+                <h4>Pengaturan orang tua</h4>
+                <button type="button" id="btn-lock-parent" class="btn btn-neutral btn-sm hidden">Kunci menu</button>
+              </div>
+
+              <div id="settings-parent-locked-note">
+                <p class="card-desc">Buka kunci dengan PIN orang tua untuk mengubah profil, mengganti PIN 6 angka, ekspor/impor progres, atau mereset data.</p>
+                <button type="button" id="btn-unlock-from-settings" class="btn btn-primary">Masukkan PIN</button>
+              </div>
+
+              <div id="settings-parent-controls" class="hidden">
+                <form id="form-profile" class="stack-form">
+                  <div class="form-group">
+                    <label for="input-child-name">Nama anak</label>
+                    <input type="text" id="input-child-name" maxlength="24" required />
+                  </div>
+                  <button type="submit" class="btn btn-primary">Simpan nama</button>
+                </form>
+
+                <hr class="divider" />
+
+                <form id="form-change-pin" class="stack-form">
+                  <div class="form-group">
+                    <label for="input-new-pin">Ubah PIN orang tua (6 angka)</label>
+                    <input type="password" id="input-new-pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" title="Masukkan 6 angka (0-9)" placeholder="6 angka baru" required />
+                  </div>
+                  <button type="submit" class="btn btn-neutral">Simpan PIN baru</button>
+                </form>
+
+                <hr class="divider" />
+
+                <div class="stack-form">
+                  <span class="sub-section-label">Cadangan progres anak &amp; menu orang tua</span>
+                  <button type="button" id="btn-export-json" class="btn btn-primary">Ekspor semua (progres &amp; menu orang tua)</button>
+                  <button type="button" id="btn-export-progress-json" class="btn btn-neutral">Ekspor progres anak saja (JSON)</button>
+                  <button type="button" id="btn-import-json" class="btn btn-neutral">Impor cadangan (JSON)</button>
+                  <input type="file" id="input-import-json" accept=".json,application/json" class="hidden" />
+                  <hr class="divider" />
+                  <button type="button" id="btn-reset-progress" class="btn btn-neutral">Reset progres &amp; perkembangan anak</button>
+                  <button type="button" id="btn-reset-all" class="btn btn-neutral">Atur ulang semua data</button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
