@@ -9,7 +9,7 @@
 ---
 
 ## 🌐 Demo Langsung
-Kunjungi aplikasi tanpa instalasi: **[https://haziqalamsi-lang.github.io/Tugas-Harianku/](https://haziqalamsi-lang.github.io/Tugas-Harianku/)** *(sesuaikan dengan nama repositori GitHub Anda setelah mengaktifkan GitHub Pages)*
+Kunjungi aplikasi tanpa instalasi: **[https://haziqalamsi-lang.github.io/Web-Tugas-Harian-Ku/](https://haziqalamsi-lang.github.io/Web-Tugas-Harian-Ku/)**
 
 ---
 
@@ -60,4 +60,4 @@ Tidak membutuhkan Node.js, server backend, internet, atau dependensi apa pun:
 
 1. Clone repositori ini:
    ```bash
-   git clone https://github.com/haziqalamsi-lang/Tugas-Harianku.git
+   git clone https://github.com/haziqalamsi-lang/Web-Tugas-Harian-Ku.git
